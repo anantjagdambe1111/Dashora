@@ -10,7 +10,7 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false);
   const deliveryFee = subtotal === 0 || subtotal >= 299 ? 0 : 25;
 
-  function placeOrder(event) {
+  async function placeOrder(event) {
     event.preventDefault();
     if (!items.length) return;
     const form = new FormData(event.currentTarget);
@@ -21,17 +21,25 @@ export default function Checkout() {
     }
     setError('');
     setSubmitting(true);
-    const order = {
-      id: `DA-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-      name: String(form.get('name')).trim(),
-      address: String(form.get('address')).trim(),
-      items: [...items],
-      total: subtotal + deliveryFee,
-    };
-    window.setTimeout(() => {
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: String(form.get('name')).trim(),
+          phone,
+          address: String(form.get('address')).trim(),
+          items: items.map(({ id, quantity }) => ({ id, quantity })),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not place your order.');
       clearCart();
-      navigate('/order-confirmation', { state: { order } });
-    }, 500);
+      navigate('/order-confirmation', { state: { order: result.order } });
+    } catch (requestError) {
+      setError(requestError.message || 'Could not reach the order service. Please try again.');
+      setSubmitting(false);
+    }
   }
 
   if (!items.length) return <main className="checkout-page"><div className="checkout-empty"><span>🧺</span><h1>Your basket’s looking a little light.</h1><p>Add a few fresh favourites before you check out.</p><Link className="button button-dark" to="/">Back to the shop <ArrowRight size={17} /></Link></div></main>;

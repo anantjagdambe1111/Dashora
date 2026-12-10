@@ -9,6 +9,7 @@ import AuthPage from './pages/AuthPage';
 import Home from './pages/Home';
 import Checkout from './pages/Checkout';
 import OrderConfirmation from './pages/OrderConfirmation';
+import AdminDashboard from './pages/AdminDashboard';
 
 function AccountRoute() {
   const { user, loading } = useAuth();
@@ -22,11 +23,13 @@ function AccountRoute() {
 export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const location = useLocation();
+  const isAdminPage = location.pathname === '/admin';
 
   return (
     <>
-      <Header onCartClick={() => setCartOpen(true)} />
+      {!isAdminPage && <Header onCartClick={() => setCartOpen(true)} />}
       <Routes>
+        <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/" element={<Home />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/order-confirmation" element={<OrderConfirmation key={location.key} />} />
@@ -35,8 +38,8 @@ export default function App() {
         <Route path="/account" element={<AccountRoute />} />
         <Route path="*" element={<Home />} />
       </Routes>
-      <Footer />
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+      {!isAdminPage && <Footer />}
+      {!isAdminPage && <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />}
     </>
   );
 }

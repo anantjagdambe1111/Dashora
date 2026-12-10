@@ -1,18 +1,42 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowDownRight, ArrowRight, Clock3, Sparkles } from 'lucide-react';
-import { categories, products } from '../data/products';
+import { categories } from '../data/products';
 import ProductCard from '../components/ProductCard';
 
 export default function Home() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState('All');
+  const [products, setProducts] = useState([]);
+  const [catalogueLoading, setCatalogueLoading] = useState(true);
+  const [catalogueError, setCatalogueError] = useState('');
   const query = searchParams.get('q') || '';
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/products')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not load products.');
+        return result.products;
+      })
+      .then((result) => {
+        if (active) setProducts(result);
+      })
+      .catch((error) => {
+        if (active) setCatalogueError(error.message || 'Could not reach the product catalogue.');
+      })
+      .finally(() => {
+        if (active) setCatalogueLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
   const filteredProducts = useMemo(() => products.filter((product) => {
     const matchesQuery = !query || `${product.name} ${product.category} ${product.detail}`.toLowerCase().includes(query.toLowerCase());
     const matchesCategory = Boolean(query) || activeCategory === 'All' || product.category === activeCategory;
     return matchesQuery && matchesCategory;
-  }), [query, activeCategory]);
+  }), [products, query, activeCategory]);
 
   useEffect(() => {
     if (query) document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -54,7 +78,10 @@ export default function Home() {
       <section className="products-section content-wrap" id="shop">
         <div className="section-heading products-heading"><div><span className="eyebrow">{query ? 'YOUR SEARCH, SORTED' : 'THE NEIGHBOURHOOD FAVOURITES'}</span><h2>{query ? <>Results for <em>“{query}”</em></> : activeCategory === 'All' ? <>Popular <em>near you.</em></> : <>{activeCategory} <em>near you.</em></>}</h2></div><div className="products-caption"><span className="caption-dot" /> Fresh finds, delivered in 10 mins</div></div>
         <div className="filter-row"><button className={`filter-pill ${activeCategory === 'All' ? 'selected' : ''}`} onClick={() => setActiveCategory('All')}>Everything</button>{categories.map((category) => <button key={category.name} className={`filter-pill ${activeCategory === category.name ? 'selected' : ''}`} onClick={() => setActiveCategory(category.name)}>{category.name}</button>)}</div>
-        {filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}</div> : <div className="empty-results"><span>🧺</span><h3>Nothing in the basket for “{query}” just yet.</h3><p>Try another search or take a peek at all our good stuff.</p><button className="button button-dark" onClick={() => { setSearchParams({}); setActiveCategory('All'); }}>See everything <ArrowRight size={16} /></button></div>}
+        {catalogueLoading && <p className="catalogue-message" role="status">Loading today’s catalogue…</p>}
+        {catalogueError && <p className="catalogue-message catalogue-error" role="alert">{catalogueError}</p>}
+        {!catalogueLoading && !catalogueError && filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}</div> : null}
+        {!catalogueLoading && !catalogueError && !filteredProducts.length && <div className="empty-results"><span>🧺</span><h3>Nothing in the basket for “{query}” just yet.</h3><p>Try another search or take a peek at all our good stuff.</p><button className="button button-dark" onClick={() => { setSearchParams({}); setActiveCategory('All'); }}>See everything <ArrowRight size={16} /></button></div>}
       </section>
 
       <section className="closing-note content-wrap"><span className="closing-spark">✳</span><div><span className="eyebrow">A GOOD LITTLE REMINDER</span><h2>Life’s busy.<br /><em>Your grocery run doesn’t have to be.</em></h2></div><button className="button button-dark" onClick={() => { setActiveCategory('All'); setSearchParams({}); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }); }}>Find your favourites <ArrowRight size={17} /></button></section>

@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 export default function ProductCard({ product, index = 0 }) {
   const { items, addItem, updateQuantity } = useCart();
   const quantity = items.find((item) => item.id === product.id)?.quantity || 0;
+  const stock = Number.isInteger(product.stock) ? product.stock : 0;
 
   return (
     <motion.article className="product-card" initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-35px' }} transition={{ duration: 0.32, delay: (index % 4) * 0.04 }}>
@@ -17,8 +18,8 @@ export default function ProductCard({ product, index = 0 }) {
         <h3>{product.name}</h3>
         <p>{product.detail}</p>
         {quantity === 0
-          ? <button className="add-button" type="button" onClick={() => addItem(product)}><Plus size={16} /> Add</button>
-          : <div className="quantity-control"><button type="button" aria-label={`Remove one ${product.name}`} onClick={() => updateQuantity(product.id, quantity - 1)}>−</button><span>{quantity}</span><button type="button" aria-label={`Add one ${product.name}`} onClick={() => addItem(product)}>+</button></div>}
+          ? <button className="add-button" type="button" onClick={() => addItem(product)} disabled={stock === 0} aria-label={stock === 0 ? `${product.name} is out of stock` : `Add ${product.name}`}><Plus size={16} />{stock === 0 ? 'Sold out' : 'Add'}</button>
+          : <div className="quantity-control"><button type="button" aria-label={`Remove one ${product.name}`} onClick={() => updateQuantity(product.id, quantity - 1)}>−</button><span>{quantity}</span><button type="button" aria-label={`Add one ${product.name}`} onClick={() => addItem(product)} disabled={quantity >= stock}>+</button></div>}
       </div>
     </motion.article>
   );
