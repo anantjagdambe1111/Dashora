@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowDown, Check, MapPin, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
 const deliveryAreas = ['Indiranagar', 'Koramangala', 'Jubilee Hills'];
 
 export default function Header({ onCartClick }) {
   const { itemCount } = useCart();
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [deliveryArea, setDeliveryArea] = useState(deliveryAreas[0]);
   const [locationsOpen, setLocationsOpen] = useState(false);
@@ -39,7 +41,7 @@ export default function Header({ onCartClick }) {
           {search && <button className="search-clear" type="button" aria-label="Clear search" onClick={() => { setSearch(''); navigate('/'); }}><X size={15} /></button>}
           <button className="search-submit" type="submit">Search</button>
         </form>
-        <span className="profile-indicator" aria-label="Guest shopper"><UserRound size={20} /><span>Guest</span></span>
+        <Link className="profile-button" to={user ? '/account' : '/signin'} aria-label={user ? `Your account, ${user.name}` : 'Sign in to Dashora'}><UserRound size={20} /><span>{user ? user.name.split(' ')[0] : 'Sign in'}</span></Link>
         <button className="cart-button" type="button" onClick={onCartClick} aria-label={`Open cart, ${itemCount} items`}>
           <ShoppingBag size={20} /><span>Cart</span>{itemCount > 0 && <span className="cart-count">{itemCount}</span>}
         </button>
